@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Journal App - Corporate Edition</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        linen: '#F9F8F6',
+                        'linen-dark': '#121417',
+                        oliveDrab: '#556B2F',
+                        yellow800: '#854D0E',
+                        corporateBlue: '#1E293B',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-linen dark:bg-linen-dark text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-300 flex flex-col justify-between">
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-40 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <!-- Brand / Logo -->
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchView('feed')">
+                <div class="w-10 h-10 rounded-xl bg-yellow-800 dark:bg-amber-700 flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-compass text-xl"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">TravelJournal</span>
+                    <span class="block text-xs text-yellow-800 dark:text-amber-500 font-semibold tracking-wider uppercase">Corporate Edition</span>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="hidden md:flex flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    <input type="text" id="searchInput" oninput="handleSearch(this.value)" placeholder="ค้นหาสถานที่, ชื่อทริป หรือผู้เขียน..." class="w-full pl-10 pr-4 py-2 bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-yellow-800 rounded-xl text-sm focus:outline-none transition-all">
+                </div>
+            </div>
+
+            <!-- Right Actions & User Profile -->
+            <div class="flex items-center space-x-4">
+                <!-- Theme Toggle -->
+                <button onclick="toggleTheme()" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i id="themeIcon" class="fa-solid fa-moon"></i>
+                </button>
+
+                <!-- Navigation Tabs -->
+                <button onclick="switchView('feed')" class="hidden sm:inline-flex text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-yellow-800 dark:hover:text-amber-400 transition-colors">กระดานรวมมิตร</button>
+                <button id="myDashboardBtn" onclick="switchView('dashboard')" class="hidden text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-yellow-800 dark:hover:text-amber-400 transition-colors">โพสต์ของฉัน</button>
+
+                <!-- Auth Section -->
+                <div id="authContainer" class="flex items-center space-x-3">
+                    <button onclick="openAuthModal('login')" class="px-4 py-2 text-sm font-medium text-yellow-800 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-slate-800 rounded-xl transition-colors">เข้าสู่ระบบ</button>
+                    <button onclick="openAuthModal('register')" class="px-4 py-2 text-sm font-medium bg-yellow-800 hover:bg-yellow-900 text-white rounded-xl shadow-md transition-all">สมัครสมาชิก</button>
+                </div>
+
+                <!-- User Profile Badge -->
+                <div id="userProfileBadge" class="hidden items-center space-x-3 pl-2 border-l border-slate-200 dark:border-slate-700">
+                    <img id="navUserAvatar" src="" alt="Avatar" class="w-10 h-10 rounded-full object-cover border-2 border-yellow-800">
+                    <div class="hidden lg:block text-left">
+                        <span id="navUserName" class="block text-sm font-bold text-slate-900 dark:text-white leading-tight"></span>
+                        <span class="block text-xs text-slate-500">Online</span>
+                    </div>
+                    <button onclick="handleLogout()" class="text-slate-400 hover:text-red-600 ml-2 transition-colors" title="ออกจากระบบ"><i class="fa-solid fa-right-from-bracket"></i></button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+        <!-- View 1: Community Feed -->
+        <section id="feedView" class="space-y-6">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">กระดานรวมมิตรการเดินทางท่องเที่ยว</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">สำรวจประสบการณ์และบันทึกการเดินทางจากนักเดินทางทั่วโลก</p>
+                </div>
+                <button id="createPostBtn" onclick="openJournalForm()" class="hidden items-center space-x-2 px-5 py-3 bg-yellow-800 hover:bg-yellow-900 text-white rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="font-semibold text-sm">สร้างบันทึกใหม่</span>
+                </button>
+            </div>
+
+            <!-- 3-Column Grid Card Layout -->
+            <div id="journalGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dynamic cards or skeletons will be populated here -->
+            </div>
+        </section>
+
+        <!-- View 2: My Dashboard -->
+        <section id="dashboardView" class="hidden space-y-6">
+            <div class="flex justify-between items-center bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">จัดการโพสต์ส่วนตัว (My Dashboard)</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">จัดการ แก้ไข หรือลบบันทึกการเดินทางของคุณทั้งหมดได้ที่นี่</p>
+                </div>
+                <button onclick="openJournalForm()" class="flex items-center space-x-2 px-5 py-3 bg-yellow-800 hover:bg-yellow-900 text-white rounded-xl shadow-lg transition-all">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="font-semibold text-sm">สร้างบันทึกใหม่</span>
+                </button>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+                                <th class="p-4">รูปภาพ</th>
+                                <th class="p-4">ชื่อทริป / สถานที่</th>
+                                <th class="p-4">วันที่เดินทาง</th>
+                                <th class="p-4">วันที่สร้าง</th>
+                                <th class="p-4 text-right">การจัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="myDashboardTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                            <!-- Dynamic rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transform transition-all">
+            <div class="px-8 pt-8 pb-6 flex justify-between items-center border-b border-slate-100 dark:border-slate-800">
+                <div>
+                    <h3 id="authModalTitle" class="text-xl font-bold text-slate-900 dark:text-white">เข้าสู่ระบบ</h3>
+                    <p class="text-xs text-slate-500 mt-1">กรอกข้อมูลบัญชีผู้ใช้งานชีต Users</p>
+                </div>
+                <button onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="authForm" onsubmit="handleAuthSubmit(event)" class="p-8 space-y-4">
+                <div id="registerFields" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Username</label>
+                        <input type="text" id="regUsername" placeholder="เช่น Explorer99" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-yellow-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Avatar URL</label>
+                        <input type="url" id="regAvatar" placeholder="https://example.com/avatar.jpg" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-yellow-800 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Email</label>
+                    <input type="email" id="authEmail" required placeholder="user@example.com" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-yellow-800 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Password</label>
+                    <input type="password" id="authPassword" required placeholder="••••••••" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-yellow-800 text-sm">
+                </div>
+                <div class="pt-4">
+                    <button type="submit" id="authSubmitBtn" class="w-full py-3 bg-yellow-800 hover:bg-yellow-900 text-white font-semibold rounded-xl shadow-lg transition-all">เข้าสู่ระบบ</button>
+                </div>
+                <div class="text-center pt-2">
+                    <button type="button" onclick="toggleAuthMode()" id="authSwitchText" class="text-xs text-yellow-800 dark:text-amber-400 font-semibold hover:underline">ยังไม่มีบัญชีผู้ใช้? สมัครสมาชิกที่นี่</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Journal Form Modal -->
+    <div id="journalModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-8">
+            <div class="px-8 py-6 flex justify-between items-center border-b border-slate-100 dark:border-slate-800">
+                <div>
+                    <h3 id="journalModalTitle" class="text-xl font-bold text-slate-900 dark:text-white">สร้างบันทึกการเดินทางใหม่</h3>
+                    <p class="text-xs text-slate-500 mt-1">บันทึกข้อมูลลงชีต Journals</p>
+                </div>
+                <button onclick="closeJournalForm()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="journalForm" onsubmit="handleJournalSubmit(event)" class="p-8 space-y-4 max-h-[75vh] overflow-y-auto">
+                <input type="hidden" id="journalIdInput">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">ชื่อทริป (Trip Title)</label>
+                    <input type="text" id="tripTitleInput" required placeholder="เช่น ทริปสัมผัสลมหนาวอินทนนท์" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-yellow-800 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">สถานที่ท่องเที่ยว (Location)</label>
+                    <input type="text" id="locationInput" required placeholder="เช่น ดอยอินทนนท์, เชียงใหม่" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-yellow-800 text-sm">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">วันที่เริ่มต้น (Start Date)</label>
+                        <input type="date" id="startDateInput" required class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-yellow-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">วันที่สิ้นสุด (End Date)</label>
+                        <input type="date" id="endDateInput" required class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-yellow-800 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">ลิงก์รูปภาพปก (Image URL)</label>
+                    <input type="url" id="imageUrlInput" required placeholder="https://images.unsplash.com/photo-..." class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-yellow-800 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">เรื่องราว / บันทึกย่อ (Story)</label>
+                    <textarea id="storyInput" rows="4" required placeholder="เล่าเรื่องราวการเดินทางของคุณ..." class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-yellow-800 text-sm"></textarea>
+                </div>
+                <div class="pt-4 flex justify-end space-x-3">
+                    <button type="button" onclick="closeJournalForm()" class="px-5 py-3 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold rounded-xl hover:bg-slate-200 transition-colors">ยกเลิก</button>
+                    <button type="submit" class="px-6 py-3 bg-yellow-800 hover:bg-yellow-900 text-white font-semibold rounded-xl shadow-lg transition-all">บันทึกข้อมูล</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Journal Detail View Modal -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-8">
+            <div class="relative h-72 sm:h-96 w-full">
+                <img id="detailImage" src="" alt="Cover" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex items-end p-8">
+                    <div>
+                        <span id="detailLocation" class="px-3 py-1 bg-yellow-800 text-white text-xs font-bold rounded-full mb-2 inline-block"></span>
+                        <h2 id="detailTitle" class="text-2xl sm:text-3xl font-bold text-white leading-tight"></h2>
+                    </div>
+                </div>
+                <button onclick="closeDetailModal()" class="absolute top-6 right-6 w-10 h-10 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70 transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-8 space-y-6">
+                <div class="flex flex-wrap items-center justify-between text-sm text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <div class="flex items-center space-x-3">
+                        <img id="detailAuthorAvatar" src="" alt="Author" class="w-9 h-9 rounded-full object-cover">
+                        <span id="detailAuthorName" class="font-semibold text-slate-800 dark:text-slate-200"></span>
+                    </div>
+                    <div>
+                        <i class="fa-regular fa-calendar-days mr-1 text-yellow-800"></i> <span id="detailDates"></span>
+                    </div>
+                </div>
+                <div class="prose dark:prose-invert max-w-none text-slate-600 dark:text-slate-300 text-base leading-relaxed whitespace-pre-line" id="detailStory"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 mt-16 py-8">
+        <div class="max-w-7xl mx-auto px-4 text-center text-sm text-slate-500">
+            &copy; 2026 Travel Journal App. All rights reserved. Powered by Google Apps Script & Google Sheets.
+        </div>
+    </footer>
+
+    <!-- ==================== LIVE API JAVASCRIPT LOGIC ==================== -->
+    <script>
+        const API_URL = 'https://script.google.com/macros/s/AKfycbyNMfXJUITh5nWHupzzT08S_jUFvM2-QE_llF7rKByOe9qucBjDoz78mrQVXLc7Qnaikg/exec';
+
+        let currentUser = null;
+        let isRegisterMode = false;
+        let journals = [];
+
+        // --- Initialization ---
+        window.addEventListener('DOMContentLoaded', async () => {
+            checkAuthUI();
+            await fetchJournals();
+        });
+
+        // --- Skeleton Loader Component ---
+        function renderSkeletonLoader() {
+            const grid = document.getElementById('journalGrid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                const skeleton = document.createElement('div');
+                skeleton.className = 'bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800 animate-pulse';
+                skeleton.innerHTML = `
+                    <div class="h-52 bg-slate-200 dark:bg-slate-800"></div>
+                    <div class="p-6 space-y-4">
+                        <div class="h-6 bg-slate-200 dark:bg-slate-800 rounded w-3/4"></div>
+                        <div class="space-y-2">
+                            <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded"></div>
+                            <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-5/6"></div>
+                        </div>
+                        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                            <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/3"></div>
+                            <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/4"></div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(skeleton);
+            }
+        }
+
+        // --- Fetch Journals (GET) with Skeleton Loader ---
+        async function fetchJournals() {
+            try {
+                // แสดง Skeleton Loader ระหว่างรอคำตอบจาก API
+                renderSkeletonLoader();
+
+                const response = await fetch(`${API_URL}?action=getJournals`);
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    journals = result.data;
+                    renderFeed(journals);
+                } else {
+                    console.error('Failed to load journals:', result.message);
+                    document.getElementById('journalGrid').innerHTML = `<div class="col-span-3 text-center py-12 text-red-500">ไม่สามารถโหลดข้อมูลได้: ${result.message}</div>`;
+                }
+            } catch (error) {
+                console.error('Error fetching journals:', error);
+                document.getElementById('journalGrid').innerHTML = `<div class="col-span-3 text-center py-12 text-red-500">เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย</div>`;
+            }
+        }
+
+        // --- Theme Toggle ---
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            if (html.classList.contains('light')) {
+                html.classList.remove('light');
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-sun';
+            } else {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                icon.className = 'fa-solid fa-moon';
+            }
+        }
+
+        // --- View Switching ---
+        function switchView(viewName) {
+            const feedView = document.getElementById('feedView');
+            const dashboardView = document.getElementById('dashboardView');
+            if (viewName === 'feed') {
+                feedView.classList.remove('hidden');
+                dashboardView.classList.add('hidden');
+                renderFeed(journals);
+            } else if (viewName === 'dashboard') {
+                if (!currentUser) {
+                    openAuthModal('login');
+                    return;
+                }
+                feedView.classList.add('hidden');
+                dashboardView.classList.remove('hidden');
+                renderDashboard();
+            }
+        }
+
+        // --- Render Community Feed ---
+        function renderFeed(dataList) {
+            const grid = document.getElementById('journalGrid');
+            grid.innerHTML = '';
+            if (!dataList || dataList.length === 0) {
+                grid.innerHTML = `<div class="col-span-3 text-center py-12 text-slate-400">ไม่พบข้อมูลบันทึกการเดินทาง</div>`;
+                return;
+            }
+            dataList.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 border border-slate-200 dark:border-slate-800 flex flex-col justify-between group cursor-pointer';
+                card.onclick = () => openDetailModal(item.JournalID);
+                card.innerHTML = `
+                    <div class="relative h-52 overflow-hidden">
+                        <img src="${item.ImageURL}" alt="${item.TripTitle}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <span class="absolute top-4 left-4 px-3 py-1 bg-yellow-800/95 backdrop-blur-md text-white text-xs font-semibold rounded-full shadow">${item.Location}</span>
+                    </div>
+                    <div class="p-6 flex-grow flex flex-col justify-between space-y-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-yellow-800 transition-colors">${item.TripTitle}</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 line-clamp-2">${item.Story}</p>
+                        </div>
+                        <div class="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500">
+                            <span class="font-medium text-slate-700 dark:text-slate-300"><i class="fa-regular fa-user mr-1 text-yellow-800"></i> ${item.AuthorName}</span>
+                            <span><i class="fa-regular fa-calendar mr-1"></i> ${item.StartDate}</span>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // --- Render My Dashboard ---
+        function renderDashboard() {
+            const tbody = document.getElementById('myDashboardTableBody');
+            tbody.innerHTML = '';
+            const userJournals = journals.filter(j => currentUser && String(j.UserID) === String(currentUser.UserID));
+            if (userJournals.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">คุณยังไม่มีบันทึกการเดินทางส่วนตัว สร้างโพสต์แรกของคุณได้เลย!</td></tr>`;
+                return;
+            }
+            userJournals.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors';
+                tr.innerHTML = `
+                    <td class="p-4"><img src="${item.ImageURL}" class="w-14 h-14 rounded-xl object-cover shadow-sm"></td>
+                    <td class="p-4">
+                        <span class="block font-bold text-slate-900 dark:text-white">${item.TripTitle}</span>
+                        <span class="text-xs text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i> ${item.Location}</span>
+                    </td>
+                    <td class="p-4 text-xs text-slate-500">${item.StartDate} ถึง ${item.EndDate}</td>
+                    <td class="p-4 text-xs text-slate-500">${item.CreatedAt}</td>
+                    <td class="p-4 text-right space-x-2">
+                        <button onclick="openJournalForm('${item.JournalID}')" class="px-3 py-1.5 bg-amber-100 text-yellow-800 dark:bg-slate-800 dark:text-amber-400 rounded-lg text-xs font-semibold hover:bg-amber-200 transition-colors"><i class="fa-solid fa-pen-to-square mr-1"></i> แก้ไข</button>
+                        <button onclick="handleDeleteJournal('${item.JournalID}')" class="px-3 py-1.5 bg-red-100 text-red-600 dark:bg-slate-800 dark:text-red-400 rounded-lg text-xs font-semibold hover:bg-red-200 transition-colors"><i class="fa-solid fa-trash mr-1"></i> ลบ</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- Search Handler ---
+        function handleSearch(keyword) {
+            const query = keyword.toLowerCase().trim();
+            const filtered = journals.filter(j => 
+                j.TripTitle.toLowerCase().includes(query) || 
+                j.Location.toLowerCase().includes(query) || 
+                j.AuthorName.toLowerCase().includes(query)
+            );
+            renderFeed(filtered);
+        }
+
+        // --- Auth Management ---
+        function openAuthModal(mode) {
+            isRegisterMode = (mode === 'register');
+            const modal = document.getElementById('authModal');
+            const title = document.getElementById('authModalTitle');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            const regFields = document.getElementById('registerFields');
+            const switchText = document.getElementById('authSwitchText');
+
+            if (isRegisterMode) {
+                title.innerText = 'สมัครสมาชิก';
+                submitBtn.innerText = 'สมัครสมาชิก';
+                regFields.classList.remove('hidden');
+                switchText.innerText = 'มีบัญชีอยู่แล้ว? เข้าสู่ระบบที่นี่';
+            } else {
+                title.innerText = 'เข้าสู่ระบบ';
+                submitBtn.innerText = 'เข้าสู่ระบบ';
+                regFields.classList.add('hidden');
+                switchText.innerText = 'ยังไม่มีบัญชีผู้ใช้? สมัครสมาชิกที่นี่';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+        }
+
+        function toggleAuthMode() {
+            openAuthModal(isRegisterMode ? 'login' : 'register');
+        }
+
+        async function handleAuthSubmit(event) {
+            event.preventDefault();
+            const email = document.getElementById('authEmail').value;
+            const password = document.getElementById('authPassword').value;
+
+            let payload = { email, password };
+            if (isRegisterMode) {
+                payload.action = 'register';
+                payload.username = document.getElementById('regUsername').value || 'New User';
+                payload.avatarUrl = document.getElementById('regAvatar').value || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80';
+            } else {
+                payload.action = 'login';
+            }
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    alert(result.message);
+                    currentUser = result.user;
+                    localStorage.setItem('travelUser', JSON.stringify(currentUser));
+                    closeAuthModal();
+                    checkAuthUI();
+                    if (!document.getElementById('dashboardView').classList.contains('hidden')) {
+                        renderDashboard();
+                    }
+                } else {
+                    alert('ข้อผิดพลาด: ' + result.message);
+                }
+            } catch (error) {
+                alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + error);
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem('travelUser');
+            checkAuthUI();
+            switchView('feed');
+        }
+
+        function checkAuthUI() {
+            const authContainer = document.getElementById('authContainer');
+            const userProfileBadge = document.getElementById('userProfileBadge');
+            const navUserName = document.getElementById('navUserName');
+            const navUserAvatar = document.getElementById('navUserAvatar');
+            const createPostBtn = document.getElementById('createPostBtn');
+            const myDashboardBtn = document.getElementById('myDashboardBtn');
+
+            const savedUser = localStorage.getItem('travelUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+            }
+
+            if (currentUser) {
+                authContainer.classList.add('hidden');
+                userProfileBadge.classList.remove('hidden');
+                userProfileBadge.classList.add('flex');
+                createPostBtn.classList.remove('hidden');
+                createPostBtn.classList.add('flex');
+                myDashboardBtn.classList.remove('hidden');
+                navUserName.innerText = currentUser.Username;
+                navUserAvatar.src = currentUser.AvatarURL;
+            } else {
+                authContainer.classList.remove('hidden');
+                userProfileBadge.classList.remove('flex');
+                userProfileBadge.classList.add('hidden');
+                createPostBtn.classList.remove('flex');
+                createPostBtn.classList.add('hidden');
+                myDashboardBtn.classList.add('hidden');
+            }
+        }
+
+        // --- Journal CRUD Management ---
+        function openJournalForm(journalId = null) {
+            if (!currentUser) {
+                openAuthModal('login');
+                return;
+            }
+            const modal = document.getElementById('journalModal');
+            const title = document.getElementById('journalModalTitle');
+            document.getElementById('journalForm').reset();
+            document.getElementById('journalIdInput').value = '';
+
+            if (journalId) {
+                title.innerText = 'แก้ไขบันทึกการเดินทาง';
+                const target = journals.find(j => j.JournalID === journalId);
+                if (target) {
+                    document.getElementById('journalIdInput').value = target.JournalID;
+                    document.getElementById('tripTitleInput').value = target.TripTitle;
+                    document.getElementById('locationInput').value = target.Location;
+                    document.getElementById('startDateInput').value = target.StartDate;
+                    document.getElementById('endDateInput').value = target.EndDate;
+                    document.getElementById('imageUrlInput').value = target.ImageURL;
+                    document.getElementById('storyInput').value = target.Story;
+                }
+            } else {
+                title.innerText = 'สร้างบันทึกการเดินทางใหม่';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeJournalForm() {
+            document.getElementById('journalModal').classList.add('hidden');
+        }
+
+        async function handleJournalSubmit(event) {
+            event.preventDefault();
+            const id = document.getElementById('journalIdInput').value;
+            const tripTitle = document.getElementById('tripTitleInput').value;
+            const location = document.getElementById('locationInput').value;
+            const startDate = document.getElementById('startDateInput').value;
+            const endDate = document.getElementById('endDateInput').value;
+            const imageUrl = document.getElementById('imageUrlInput').value;
+            const story = document.getElementById('storyInput').value;
+
+            let payload = {
+                action: id ? 'updateJournal' : 'createJournal',
+                journalId: id,
+                userId: currentUser.UserID,
+                authorName: currentUser.Username,
+                tripTitle,
+                location,
+                startDate,
+                endDate,
+                imageUrl,
+                story
+            };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    alert(result.message);
+                    closeJournalForm();
+                    await fetchJournals();
+                    if (!document.getElementById('dashboardView').classList.contains('hidden')) {
+                        renderDashboard();
+                    }
+                } else {
+                    alert('ข้อผิดพลาด: ' + result.message);
+                }
+            } catch (error) {
+                alert('เกิดข้อผิดพลาด: ' + error);
+            }
+        }
+
+        async function handleDeleteJournal(journalId) {
+            if (confirm('คุณต้องการลบบันทึกการเดินทางนี้ใช่หรือไม่?')) {
+                let payload = {
+                    action: 'deleteJournal',
+                    journalId: journalId
+                };
+                try {
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    if (result.status === 'success') {
+                        alert(result.message);
+                        await fetchJournals();
+                        renderDashboard();
+                    } else {
+                        alert('ข้อผิดพลาด: ' + result.message);
+                    }
+                } catch (error) {
+                    alert('เกิดข้อผิดพลาด: ' + error);
+                }
+            }
+        }
+
+        // --- Journal Detail View ---
+        function openDetailModal(journalId) {
+            const target = journals.find(j => j.JournalID === journalId);
+            if (!target) return;
+
+            document.getElementById('detailImage').src = target.ImageURL;
+            document.getElementById('detailLocation').innerText = target.Location;
+            document.getElementById('detailTitle').innerText = target.TripTitle;
+            document.getElementById('detailAuthorAvatar').src = currentUser?.AvatarURL || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80';
+            document.getElementById('detailAuthorName').innerText = target.AuthorName;
+            document.getElementById('detailDates').innerText = `${target.StartDate} ถึง ${target.EndDate}`;
+            document.getElementById('detailStory').innerText = target.Story;
+
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
